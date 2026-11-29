@@ -31,26 +31,23 @@ void Dojo::Netplay::ServerThread()
 		// enet_peer_send silently drops packets on a CONNECTING peer
 		if (peer != nullptr && peer->state == ENET_PEER_STATE_CONNECTED)
 		{
-			std::string frame;
+			// drain all queued frames
+			for (;;)
 			{
-				std::lock_guard<std::mutex> lock(Dojo::inputs_mtx);
-				if (!frames_to_send.empty())
+				ENetPacket* packet;
 				{
-					frame = frames_to_send.front();
-					frames_to_send.pop();
+					std::lock_guard<std::mutex> lock(Dojo::inputs_mtx);
+					if (frames_to_send.empty())
+						break;
+					packet = enet_packet_create(frames_to_send.front().data(), DOJO_FRAME_SIZE, ENET_PACKET_FLAG_RELIABLE);
 				}
-			}
-
-			if (!frame.empty())
-			{
-				ENetPacket* packet = enet_packet_create(frame.data(), DOJO_FRAME_SIZE, ENET_PACKET_FLAG_RELIABLE);
 				if (enet_peer_send(peer, 0, packet) < 0)
 				{
 					enet_packet_destroy(packet);
-					// put the frame back so the sequence stays gapless
-					std::lock_guard<std::mutex> lock(Dojo::inputs_mtx);
-					frames_to_send.push(frame);
+					break;
 				}
+				std::lock_guard<std::mutex> lock(Dojo::inputs_mtx);
+				frames_to_send.pop();
 			}
 		}
 
@@ -160,26 +157,23 @@ void Dojo::Netplay::ClientThread()
 		// enet_peer_send silently drops packets on a CONNECTING peer
 		if (peer != nullptr && peer->state == ENET_PEER_STATE_CONNECTED)
 		{
-			std::string frame;
+			// drain all queued frames
+			for (;;)
 			{
-				std::lock_guard<std::mutex> lock(Dojo::inputs_mtx);
-				if (!frames_to_send.empty())
+				ENetPacket* packet;
 				{
-					frame = frames_to_send.front();
-					frames_to_send.pop();
+					std::lock_guard<std::mutex> lock(Dojo::inputs_mtx);
+					if (frames_to_send.empty())
+						break;
+					packet = enet_packet_create(frames_to_send.front().data(), DOJO_FRAME_SIZE, ENET_PACKET_FLAG_RELIABLE);
 				}
-			}
-
-			if (!frame.empty())
-			{
-				ENetPacket* packet = enet_packet_create(frame.data(), DOJO_FRAME_SIZE, ENET_PACKET_FLAG_RELIABLE);
 				if (enet_peer_send(peer, 0, packet) < 0)
 				{
 					enet_packet_destroy(packet);
-					// put the frame back so the sequence stays gapless
-					std::lock_guard<std::mutex> lock(Dojo::inputs_mtx);
-					frames_to_send.push(frame);
+					break;
 				}
+				std::lock_guard<std::mutex> lock(Dojo::inputs_mtx);
+				frames_to_send.pop();
 			}
 		}
 
