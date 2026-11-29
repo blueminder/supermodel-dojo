@@ -3,6 +3,8 @@
 void Dojo::Init(const std::string& game_name, bool record_session, bool train_session, bool receiving, bool hosting, bool netplay, const std::string& state_path)
 {
     index = 0;
+    // playback loop anchors on the frame index: reset it with the counter
+    Training::next_playback_frame = 0;
     Dojo::hosting = hosting;
     Dojo::game_name = game_name;
     replay_rejected = false;
