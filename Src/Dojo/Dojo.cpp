@@ -85,9 +85,10 @@ void Dojo::Init(const std::string& game_name, bool record_session, bool train_se
 
 void Dojo::FillDelay()
 {
-  // add buffer frames for delay
+  // recordings consume frame 0 before it is written: seed it when delay is 0
+  uint32_t count = (record && delay == 0) ? 1u : delay.load();
   uint32_t idle_analog = vehicle_game ? DOJO_VEHICLE_REST : DOJO_ANALOG_GUN_REST;
-  for (uint32_t d = 0; d < delay; d++)
+  for (uint32_t d = 0; d < count; d++)
   {
     auto p1_frame = Dojo::Frame::Create(d, 0, 0, 0, idle_analog, DOJO_SERIAL_GUN_REST, DOJO_SERIAL_GUN_REST);
     auto p2_frame = Dojo::Frame::Create(d, 1, 0, 0, idle_analog, DOJO_SERIAL_GUN_REST, DOJO_SERIAL_GUN_REST);
