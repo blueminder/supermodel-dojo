@@ -1,12 +1,16 @@
 #include "CommandMenu.h"
 
 #include <cstdio>
+#include <iostream>
 
 #include <imgui.h>
 #include "SDLIncludes.h"
 
 #include "Gui.h"
+#include "Overlay.h"
 #include "IconsFontAwesome6.h"
+#include "kenney_icon_font.h"
+#include "Dojo/Dojo.h"
 #include "Main.h"
 #include "Model3/IEmulator.h"
 #include "OSD/Audio.h"
@@ -15,10 +19,19 @@ enum class CommandMenuResult
 {
   None,
   Resume,
-  Exit
+  Exit,
+  LoadState,
+  SaveState,
+  ToggleClipRecord,
+  Screenshot,
+  TakeoverP1,
+  TakeoverP2,
 };
 
+enum class CommandMenuSavestateMode { Enabled, Disabled, Hidden };
+
 static CommandMenuHost s_host;
+static bool s_clipAllowed = true;
 
 // menu geometry, multiplied by the DPI scale at draw time
 static constexpr float MENU_WIDTH = 430.0f;
@@ -31,6 +44,20 @@ static constexpr const char* SLOT_POPUP_WIDTH_TEXT = "Slot 8"; // width referenc
 
 static bool s_open = false;
 static CommandMenuResult s_result = CommandMenuResult::None;
+static CommandMenuSavestateMode s_savestateMode = CommandMenuSavestateMode::Enabled;
+static unsigned s_slot = 0;
+static bool s_slotChanged = false;
+static bool s_clipRecording = false;
+static bool s_takeover = false;
+
+// popups flag a slot change; consume it once per frame
+static bool ConsumeChanged(bool& changed)
+{
+  if (!changed)
+    return false;
+  changed = false;
+  return true;
+}
 
 static void UpdateMouse()
 {
@@ -84,6 +111,54 @@ static void UpdateNav()
   }
 }
 
+static void SlotSelectPopup(const char* popupId, unsigned& slot, bool& slotChanged)
+{
+  if (ImGui::BeginPopup(popupId))
+  {
+    for (int i = 0; i < 10; i++)
+      if (ImGui::Selectable(std::to_string(i).c_str(), slot == (unsigned)i, 0,
+                            ImVec2(ImGui::CalcTextSize(SLOT_POPUP_WIDTH_TEXT).x, 0)))
+      {
+        slot = (unsigned)i;
+        slotChanged = true;
+      }
+    ImGui::EndPopup();
+  }
+}
+
+static void PushToggleButtonColors(bool active)
+{
+  if (active)
+  {
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.054f, 0.196f, 0.054f, 1.000f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.087f, 0.492f, 0.000f, 0.900f));
+  }
+  else
+  {
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.492f, 0.101f, 0.000f, 1.000f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.706f, 0.145f, 0.000f, 1.000f));
+  }
+}
+
+static void SlotRowButtons(float scale, const char* loadLabel, CommandMenuResult loadResult,
+                           const char* slotIcon, const char* slotPopupId, unsigned& slot, bool& slotChanged,
+                           const char* saveLabel, CommandMenuResult saveResult)
+{
+  if (ImGui::Button(loadLabel, ImVec2(ROW_BUTTON_WIDTH * scale, BUTTON_HEIGHT * scale)))
+    s_result = loadResult;
+  ImGui::SameLine();
+
+  char slotLabel[48];
+  snprintf(slotLabel, sizeof(slotLabel), "%s  %u##%s", slotIcon, slot, slotPopupId);
+  if (ImGui::Button(slotLabel, ImVec2(SLOT_BUTTON_WIDTH * scale - ImGui::GetStyle().FramePadding.x, BUTTON_HEIGHT * scale)))
+    ImGui::OpenPopup(slotPopupId);
+  SlotSelectPopup(slotPopupId, slot, slotChanged);
+  ImGui::SameLine();
+
+  if (ImGui::Button(saveLabel, ImVec2(ROW_BUTTON_WIDTH * scale, BUTTON_HEIGHT * scale)))
+    s_result = saveResult;
+}
+
 void DrawCommandMenu()
 {
   UpdateMouse();
@@ -110,9 +185,51 @@ void DrawCommandMenu()
                                      ImGuiWindowFlags_AlwaysAutoResize;
   ImGui::Begin("##CommandMenu", nullptr, flags);
 
+  if (s_savestateMode != CommandMenuSavestateMode::Hidden)
+  {
+    if (s_savestateMode == CommandMenuSavestateMode::Disabled)
+      ImGui::BeginDisabled();
+
+    SlotRowButtons(scale, "Load State", CommandMenuResult::LoadState,
+                   ICON_KI_SAVE, "slot_select_popup", s_slot, s_slotChanged,
+                   "Save State", CommandMenuResult::SaveState);
+
+    if (s_savestateMode == CommandMenuSavestateMode::Disabled)
+      ImGui::EndDisabled();
+
+    ImGui::Spacing();
+  }
+
   const ImVec2 btnSize(BUTTON_WIDTH * scale, BUTTON_HEIGHT * scale);
   int buttonCount = 0;
   ImGui::Columns(2, "CommandMenuButtons", false);
+
+  if (s_takeover)
+  {
+    if (ImGui::Button(ICON_KI_USER "  Take Over P1", btnSize))
+      s_result = CommandMenuResult::TakeoverP1;
+    ImGui::NextColumn();
+
+    if (ImGui::Button(ICON_KI_USERS "  Take Over P2", btnSize))
+      s_result = CommandMenuResult::TakeoverP2;
+    ImGui::NextColumn();
+    buttonCount += 2;
+  }
+
+  if (s_clipAllowed)
+  {
+    PushToggleButtonColors(s_clipRecording);
+    if (ImGui::Button(s_clipRecording ? ICON_KI_STOP "  Stop Replay Clip" : ICON_KI_REC "  Record Replay Clip", btnSize))
+      s_result = CommandMenuResult::ToggleClipRecord;
+    ImGui::PopStyleColor(2);
+    ImGui::NextColumn();
+    buttonCount++;
+  }
+
+  if (ImGui::Button(ICON_FA_CAMERA "  Screenshot", btnSize))
+    s_result = CommandMenuResult::Screenshot;
+  ImGui::NextColumn();
+  buttonCount++;
 
   if (ImGui::Button(ICON_FA_PLAY "  Resume", btnSize))
     s_result = CommandMenuResult::Resume;
@@ -150,9 +267,63 @@ void SetCommandMenuOpen(bool open)
     s_result = CommandMenuResult::None;
 }
 
+bool IsCommandMenuClipAllowed()
+{
+  return s_clipAllowed;
+}
+
 void SetCommandMenuHost(const CommandMenuHost& host)
 {
   s_host = host;
+}
+
+void ToggleClipRecord()
+{
+  std::string notice;
+  if (!Dojo::record)
+  {
+    if (!*s_host.paused)
+    {
+      s_host.emu->PauseThreads();
+      SetAudioEnabled(false);
+    }
+
+    // clip recording needs the same deterministic frame loop as playback
+    s_host.emu->SetSingleThreadedMode();
+
+    // Save game state
+    SaveState(s_host.emu, true);
+
+    Dojo::Init(
+      ReplayGameName(s_host.emu->GetGame().name),
+      true,
+      Dojo::training,
+      false,
+      false,
+      false,
+      Dojo::Replay::clip_state);
+
+    if (!*s_host.paused)
+    {
+      s_host.emu->ResumeThreads();
+      SetAudioEnabled(true);
+    }
+
+    notice = "Clip Recording Started";
+  }
+  else
+  {
+    Dojo::record = false;
+    Dojo::Replay::FinalizeRecording();
+    notice = "Clip Recording Stopped";
+  }
+  std::cout << notice << std::endl;
+}
+
+static void ShowNoticeAndLog(const std::string& notice)
+{
+  std::cout << notice << std::endl;
+  ShowNotice(notice);
 }
 
 void RunCommandMenuFrame()
@@ -160,6 +331,26 @@ void RunCommandMenuFrame()
   if (s_host.emu == nullptr)
     return;
 
+  // savestates stay hidden during playback until a takeover overrides inputs
+  const bool playbackUntouched = Dojo::playback && !Dojo::Replay::p1_override && !Dojo::Replay::p2_override;
+  CommandMenuSavestateMode savestateMode = CommandMenuSavestateMode::Enabled;
+  if (playbackUntouched)
+    savestateMode = CommandMenuSavestateMode::Hidden;
+  else if (Dojo::record)
+    savestateMode = CommandMenuSavestateMode::Disabled;
+  s_savestateMode = savestateMode;
+
+  s_clipAllowed = !Dojo::netplay && !playbackUntouched;
+  s_clipRecording = Dojo::record;
+
+  if (s_host.saveSlot != nullptr)
+  {
+    if (ConsumeChanged(s_slotChanged))
+      *s_host.saveSlot = s_slot;
+    s_slot = *s_host.saveSlot;
+  }
+
+  s_takeover = Dojo::playback && !Dojo::training;
   const CommandMenuResult result = s_result;
   s_result = CommandMenuResult::None;
   switch (result)
@@ -171,6 +362,29 @@ void RunCommandMenuFrame()
     break;
   case CommandMenuResult::Exit:
     *s_host.quit = true;
+    break;
+  case CommandMenuResult::LoadState:
+    LoadState(s_host.emu);
+#ifdef SUPERMODEL_DEBUGGER
+    ResetDebugger();
+#endif
+    break;
+  case CommandMenuResult::SaveState:
+    SaveState(s_host.emu);
+    break;
+  case CommandMenuResult::ToggleClipRecord:
+    ToggleClipRecord();
+    break;
+  case CommandMenuResult::Screenshot:
+    RequestScreenshot();
+    break;
+  case CommandMenuResult::TakeoverP1:
+    ShowNoticeAndLog(Dojo::Replay::Takeover(0));
+    s_host.setMenuOpen(false);
+    break;
+  case CommandMenuResult::TakeoverP2:
+    ShowNoticeAndLog(Dojo::Replay::Takeover(1));
+    s_host.setMenuOpen(false);
     break;
   }
 }

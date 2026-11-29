@@ -737,6 +737,14 @@ std::string ReplayGameName(const std::string &identifiedName)
 static const int STATE_FILE_VERSION = 6;  // save state file version
 static const int NVRAM_FILE_VERSION = 0;  // NVRAM file version
 static unsigned s_saveSlot = 0;           // save state slot #
+#ifdef SUPERMODEL_DEBUGGER
+static std::shared_ptr<Debugger::CDebugger> s_menuDebugger; // reset by the command menu
+void ResetDebugger()
+{
+  if (s_menuDebugger != NULL)
+    s_menuDebugger->Reset();
+}
+#endif
 
 static bool CheckSaveStatesSupported(IEmulator *Emu)
 {
@@ -930,6 +938,14 @@ static void PrintGLError(GLenum error)
 static CInputs *videoInputs = NULL;
 static uint32_t currentInputs = 0;
 
+static bool s_screenshotPending = false;
+
+
+void RequestScreenshot()
+{
+  s_screenshotPending = true;
+}
+
 bool BeginFrameVideo()
 {
   return true;
@@ -940,6 +956,12 @@ void EndFrameVideo()
   // Show crosshairs for light gun games
   if (videoInputs && s_crosshair)
     s_crosshair->Update(currentInputs, videoInputs, xOffset, yOffset, xRes, yRes);
+
+  if (s_screenshotPending)
+  {
+    s_screenshotPending = false;
+    Screenshot();
+  }
 
   // Training Mode notice overlay
   DrawOverlay();
@@ -1256,6 +1278,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   }
 
 #ifdef SUPERMODEL_DEBUGGER
+  s_menuDebugger = Debugger;
   // If debugger was supplied, set it as logger and attach it to system
   oldLogger = GetLogger();
   if (Debugger != NULL)
@@ -1657,48 +1680,8 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
       std::cout << notice << std::endl;
       ShowNotice(notice);
     }
-    else if (Inputs->uiClipRecord->Pressed())
-    {
-      std::string notice;
-      if (!Dojo::record)
-      {
-        if (!paused)
-        {
-          Emu->PauseThreads();
-          SetAudioEnabled(false);
-        }
-
-        // clip recording needs the same deterministic frame loop as playback
-        Emu->SetSingleThreadedMode();
-
-        // Save game state
-        SaveState(Emu, true);
-
-        Dojo::Init(
-          ReplayGameName(Emu->GetGame().name),
-          true,
-          Dojo::training,
-          false,
-          false,
-          false,
-          Dojo::Replay::clip_state);
-
-        if (!paused)
-        {
-          Emu->ResumeThreads();
-          SetAudioEnabled(true);
-        }
-
-        notice = "Clip Recording Started";
-      }
-      else
-      {
-        Dojo::record= false;
-        Dojo::Replay::FinalizeRecording();
-        notice = "Clip Recording Stopped";
-      }
-      std::cout << notice << std::endl;
-    }
+    else if (IsCommandMenuClipAllowed() && Inputs->uiClipRecord->Pressed())
+      ToggleClipRecord();
 
     else if (Inputs->uiSaveState->Pressed())
     {
@@ -1852,7 +1835,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
     else if (Inputs->uiScreenshot->Pressed())
     {
       // Make a screenshot
-      Screenshot();
+      s_screenshotPending = true;
     }
 #ifdef SUPERMODEL_DEBUGGER
       else if (Debugger != NULL && Inputs->uiEnterDebugger->Pressed())
