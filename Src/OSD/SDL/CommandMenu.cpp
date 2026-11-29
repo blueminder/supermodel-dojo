@@ -26,6 +26,10 @@ enum class CommandMenuResult
   Screenshot,
   TakeoverP1,
   TakeoverP2,
+  LoadRecordSlots,
+  SaveRecordSlots,
+  ToggleLoop,
+  SwitchPlayer
 };
 
 enum class CommandMenuSavestateMode { Enabled, Disabled, Hidden };
@@ -49,6 +53,11 @@ static unsigned s_slot = 0;
 static bool s_slotChanged = false;
 static bool s_clipRecording = false;
 static bool s_takeover = false;
+static bool s_training = false;
+static bool s_loop = false;
+static int s_controlPlayer = 0;
+static unsigned s_recSlot = 0;
+static bool s_recSlotChanged = false;
 
 // popups flag a slot change; consume it once per frame
 static bool ConsumeChanged(bool& changed)
@@ -200,9 +209,38 @@ void DrawCommandMenu()
     ImGui::Spacing();
   }
 
+  if (s_training)
+  {
+    SlotRowButtons(scale, "Load Record Slots", CommandMenuResult::LoadRecordSlots,
+                   ICON_KI_MOVIE, "rec_slot_select_popup", s_recSlot, s_recSlotChanged,
+                   "Save Record Slots", CommandMenuResult::SaveRecordSlots);
+
+    ImGui::Spacing();
+  }
+
   const ImVec2 btnSize(BUTTON_WIDTH * scale, BUTTON_HEIGHT * scale);
   int buttonCount = 0;
   ImGui::Columns(2, "CommandMenuButtons", false);
+
+  if (s_training)
+  {
+    PushToggleButtonColors(s_loop);
+    char loopLabel[40];
+    snprintf(loopLabel, sizeof(loopLabel), "%s  Playback Loop %s", s_loop ? ICON_KI_RELOAD : ICON_KI_ARROW_RIGHT, s_loop ? "On" : "Off");
+    if (ImGui::Button(loopLabel, btnSize))
+      s_result = CommandMenuResult::ToggleLoop;
+    ImGui::PopStyleColor(2);
+    ImGui::NextColumn();
+
+    PushToggleButtonColors(true);
+    char playerLabel[40];
+    snprintf(playerLabel, sizeof(playerLabel), "%s  Control Player %d", s_controlPlayer == 0 ? ICON_KI_USER : ICON_KI_USERS, s_controlPlayer + 1);
+    if (ImGui::Button(playerLabel, btnSize))
+      s_result = CommandMenuResult::SwitchPlayer;
+    ImGui::PopStyleColor(2);
+    ImGui::NextColumn();
+    buttonCount += 2;
+  }
 
   if (s_takeover)
   {
@@ -351,6 +389,14 @@ void RunCommandMenuFrame()
   }
 
   s_takeover = Dojo::playback && !Dojo::training;
+  s_training = Dojo::training;
+  s_controlPlayer = Dojo::Training::record_player;
+  s_loop = Dojo::Training::playback_loop;
+
+  if (ConsumeChanged(s_recSlotChanged))
+    Dojo::Training::record_file = s_recSlot;
+  s_recSlot = Dojo::Training::record_file;
+
   const CommandMenuResult result = s_result;
   s_result = CommandMenuResult::None;
   switch (result)
@@ -385,6 +431,18 @@ void RunCommandMenuFrame()
   case CommandMenuResult::TakeoverP2:
     ShowNoticeAndLog(Dojo::Replay::Takeover(1));
     s_host.setMenuOpen(false);
+    break;
+  case CommandMenuResult::LoadRecordSlots:
+    ShowNoticeAndLog(Dojo::Training::LoadRecordSlotsFile());
+    break;
+  case CommandMenuResult::SaveRecordSlots:
+    ShowNoticeAndLog(Dojo::Training::SaveRecordSlotsFile());
+    break;
+  case CommandMenuResult::ToggleLoop:
+    ShowNoticeAndLog(Dojo::Training::ToggleLoop());
+    break;
+  case CommandMenuResult::SwitchPlayer:
+    ShowNoticeAndLog(Dojo::Training::TogglePlayerSwap());
     break;
   }
 }
