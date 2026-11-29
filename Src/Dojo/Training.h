@@ -1,6 +1,6 @@
 namespace Dojo::Training {
-  static bool enabled = false;
-  static bool recording;
+  inline bool enabled = false;
+  inline bool recording = false;
   inline std::vector<std::string> record_slot[3];
   inline std::set<int> recorded_slots;
 
@@ -11,16 +11,20 @@ namespace Dojo::Training {
   std::string ToggleRandomPlayback();
   std::string ToggleLoop();
   std::string TogglePlayerSwap();
+  std::string LoadRecordSlotsFile();
+  std::string SaveRecordSlotsFile();
 
   void PlayRecording(int slot);
   void ResetTraining();
 
-  static bool playback_loop = false;
-  static bool playing_input = false;
+  inline bool playback_loop = false;
+  inline bool playing_input = false;
 
-  static bool trigger_playback[3] = { false };
-  static uint32_t next_playback_frame;
+  inline bool trigger_playback[3] = { false };
+  inline uint32_t next_playback_frame = 0;
 
-  static int record_player = 0;
-  static int current_record_slot = 0;
+  inline int record_player = 0;
+  inline int current_record_slot = 0;
+
+  inline int record_file = 0; // record slots file index 0-9
 } // namespace Dojo::Training

@@ -1,4 +1,63 @@
 #include "Dojo.h"
+#include "OSD/FileSystemPath.h"
+
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+
+// record slots persistence: <InputRecordings dir>/<game>_<file>.rec
+// format: per recorded slot, uint32 slot, uint32 frame count, then 22-byte frames
+static std::string RecordSlotsPath()
+{
+  return FileSystemPath::GetPath(FileSystemPath::InputRecordings) + Dojo::game_name + '_' +
+    std::to_string(Dojo::Training::record_file) + ".rec";
+}
+
+std::string Dojo::Training::LoadRecordSlotsFile()
+{
+  std::ifstream file(RecordSlotsPath(), std::ios::in | std::ios::binary);
+  if (!file)
+    return "Record Slots File Not Found";
+
+  for (size_t i = 0; i < std::size(record_slot); i++)
+    record_slot[i].clear();
+  recorded_slots.clear();
+
+  uint32_t slot = 0, count = 0;
+  while (file.read((char*)&slot, sizeof(slot)) && file.read((char*)&count, sizeof(count)))
+  {
+    for (uint32_t i = 0; i < count; i++)
+    {
+      std::string frame(DOJO_FRAME_SIZE, '\0');
+      if (!file.read(frame.data(), DOJO_FRAME_SIZE))
+        break;
+      record_slot[slot].push_back(frame);
+    }
+    recorded_slots.insert(slot);
+  }
+
+  std::ostringstream NoticeStream;
+  NoticeStream << "Loaded Record Slots File " << record_file + 1;
+  return NoticeStream.str();
+}
+
+std::string Dojo::Training::SaveRecordSlotsFile()
+{
+  std::ofstream file(RecordSlotsPath(), std::ios::out | std::ios::binary);
+  for (int slot : recorded_slots)
+  {
+    uint32_t slot32 = slot, count = (uint32_t)record_slot[slot].size();
+    file.write((char*)&slot32, sizeof(slot32));
+    file.write((char*)&count, sizeof(count));
+    for (const std::string& frame : record_slot[slot])
+      file.write(frame.data(), DOJO_FRAME_SIZE);
+  }
+
+  std::ostringstream NoticeStream;
+  NoticeStream << "Saved Record Slots File " << record_file + 1;
+  return NoticeStream.str();
+}
 
 void Dojo::Training::TrainingFrameAction()
 {
@@ -90,7 +149,7 @@ void Dojo::Training::PlayRecording(int slot)
       memcpy(to_add, frame.data(), DOJO_FRAME_SIZE);
       to_add[1] = (uint8_t)Dojo::delay;  //delay
       memcpy(to_add + 2, (uint8_t*)&target_frame, 4); // frame number
-      Dojo::AddNetFrame((const char *)to_add);
+      Dojo::AddLocalFrame((const char *)to_add);
       target_frame++;
     }
     next_playback_frame = target_frame;
@@ -134,7 +193,7 @@ void Dojo::Training::ResetTraining()
   record_player = 0;
   current_record_slot = 0;
 
-  for (int i = 0; i < 3; i++)
+  for (size_t i = 0; i < std::size(record_slot); i++)
   {
     record_slot[i].clear();
   }
