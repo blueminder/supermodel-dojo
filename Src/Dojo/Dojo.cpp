@@ -5,6 +5,18 @@ void Dojo::Init(const std::string& game_name, bool record_session, bool train_se
     index = 0;
     // playback loop anchors on the frame index: reset it with the counter
     Training::next_playback_frame = 0;
+
+    {
+        std::lock_guard<std::mutex> lock(inputs_mtx);
+        for (int p = 0; p < 2; p++)
+        {
+            net_frames[p].clear();
+            net_inputs[p].clear();
+            net_analog[p].clear();
+            net_gun[p].clear();
+        }
+    }
+
     Dojo::hosting = hosting;
     Dojo::game_name = game_name;
     replay_rejected = false;
