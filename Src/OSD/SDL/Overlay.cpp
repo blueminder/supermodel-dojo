@@ -8,6 +8,9 @@
 #include <imgui_impl_opengl3.h>
 #include "SDLIncludes.h"
 #include "roboto_medium.h"
+#include "kenney_icon_font.h"
+#include "IconsFontAwesome6.h"
+#include "font_awesome_6_compressed.h"
 
 static std::string s_notice;
 static std::chrono::steady_clock::time_point s_noticeTime;
@@ -31,6 +34,14 @@ void InitOverlay(SDL_Window* window)
   io.IniFilename = nullptr;
   static constexpr ImWchar ranges[] = { 0x0020, 0xFFFF, 0 };
   io.Fonts->AddFontFromMemoryCompressedTTF(roboto_medium_compressed_data, roboto_medium_compressed_size, 20.0f, nullptr, ranges);
+  static const ImWchar kiRanges[] = { ICON_MIN_KI, ICON_MAX_KI, 0 };
+  ImFontConfig kiConfig;
+  kiConfig.MergeMode = true;
+  io.Fonts->AddFontFromMemoryCompressedTTF(kenney_icon_font_extended_compressed_data, kenney_icon_font_extended_compressed_size, 20.0f, &kiConfig, kiRanges);
+  static const ImWchar faRanges[] = { ICON_MIN_FA, ICON_MAX_FA, 0 };
+  ImFontConfig faConfig;
+  faConfig.MergeMode = true;
+  io.Fonts->AddFontFromMemoryCompressedTTF(font_awesome_6_compressed_data, font_awesome_6_compressed_size, 20.0f, &faConfig, faRanges);
   io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
   io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
   ImGui_ImplSDL2_InitForOpenGL(window, SDL_GL_GetCurrentContext());

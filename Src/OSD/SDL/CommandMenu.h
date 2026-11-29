@@ -21,6 +21,8 @@ struct CommandMenuHost
 };
 void SetCommandMenuHost(const CommandMenuHost& host);
 
+void ToggleClipRecord();
+
 void RunCommandMenuFrame();
 
 void DrawCommandMenu();
