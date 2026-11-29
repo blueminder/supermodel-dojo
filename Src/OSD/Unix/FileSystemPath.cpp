@@ -114,6 +114,9 @@ namespace FileSystemPath
         case Replays:
             strPathType = "Replays";
             break;
+        case InputRecordings:
+            strPathType = "InputRecordings";
+            break;
         }
 
         // Get user's HOME directory

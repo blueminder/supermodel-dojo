@@ -54,6 +54,8 @@ namespace FileSystemPath
             return "Replays/";
         case Assets:
             return "Assets/";
+        case InputRecordings:
+            return "InputRecordings/";
         }
 
         return "";
