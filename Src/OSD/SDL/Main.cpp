@@ -344,8 +344,9 @@ static Result CreateGLScreen(bool coreContext, const std::string &caption, bool 
     return Result::FAIL;
   }
 
-  // Set vsync
-  SDL_GL_SetSwapInterval(s_runtime_config["VSync"].ValueAsDefault<bool>(false) ? 1 : 0);
+  // Set vsync, off during netplay
+  const bool netplay = s_runtime_config.Get("Netplay").ValueAs<bool>();
+  SDL_GL_SetSwapInterval(!netplay && s_runtime_config["VSync"].ValueAsDefault<bool>(false) ? 1 : 0);
 
   // Set the context as the current window context
   SDL_GL_MakeCurrent(s_window, context);
