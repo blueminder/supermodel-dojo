@@ -324,7 +324,8 @@ static const std::map<std::string, std::string> s_settingsDesc = {
     { "PowerPCFrequency", "PowerPC frequency in MHz (default varies by stepping)." },
     { "MultiThreaded", "Run multi-threaded. Disable to turn off multi-threading entirely." },
     { "GPUMultiThreaded", "Run graphics rendering in separate thread. Disable to run graphics rendering in main thread." },
-    { "RecordSession", "Record all sessions as replays. Found in Replays folder." },
+    { "RecordSession", "Record all offline sessions as replays. Found in Replays folder." },
+    { "RecordNetSession", "Record netplay matches as replays. Found in Replays folder." },
     // Video
     { "New3DEngine", "New 3D engine by Ian Curtis. Disable for legacy 3D engine (faster but less accurate)." },
     { "QuadRendering", "Enable proper quad rendering. Disable to render quads as triangles." },

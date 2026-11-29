@@ -1121,11 +1121,12 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   bool hosting = false;
   bool netplay = false;
 
-  recordSession = s_runtime_config.Get("RecordSession").ValueAs<bool>();
   trainSession = s_runtime_config.Get("TrainingSession").ValueAs<bool>();
   receiving = s_runtime_config.Get("Receiving").ValueAs<bool>();
   hosting = s_runtime_config.Get("ActAsServer").ValueAs<bool>();
   netplay = s_runtime_config.Get("Netplay").ValueAs<bool>();
+  recordSession = s_runtime_config.Get("RecordSession").ValueAs<bool>() ||
+    (netplay && s_runtime_config.Get("RecordNetSession").ValueAs<bool>());
   Dojo::debug = s_runtime_config.Get("DojoDebug").ValueAs<bool>();
 
   // playback (ReplayFile set): adopt the settings recorded in the replay header
@@ -2431,7 +2432,8 @@ Util::Config::Node DefaultConfig()
 
 
   // Replays
-  config.Set("RecordSession", true, "Core");
+  config.Set("RecordSession", false, "Core");
+  config.Set("RecordNetSession", true, "Core");
   config.Set("ReplayFile", "");
   config.Set("TrainingSession", false);
   config.Set("Receiving", false);

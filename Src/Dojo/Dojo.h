@@ -40,6 +40,8 @@ namespace Dojo {
     void FillDelay();
     void AdvanceFrame();
     void AddNetFrame(const char* received_data);
+    void AddLocalFrame(const char* data); // recording: overwrite any existing frame at that index
+    void AddFrame(const char* received_data, bool overwrite);
 
     uint32_t WipePlayerInputs(int player_no, uint32_t digital);
     uint32_t WipeAnalogPlayerInputs(int player_no, uint32_t analog);

@@ -174,7 +174,7 @@ void Dojo::Poll::EndAction()
 		std::string outgoing_frame = Dojo::Frame::Create(Dojo::index, Dojo::player, Dojo::delay, digital, analog,
 			(uint32_t)(gun & 0xFFFFFFFFull), (uint32_t)(gun >> 32));
 
-		Dojo::AddNetFrame(outgoing_frame.data());
+		Dojo::AddLocalFrame(outgoing_frame.data());
 
 		Dojo::current_frame = outgoing_frame;
 	}

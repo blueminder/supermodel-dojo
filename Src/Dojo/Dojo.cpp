@@ -124,7 +124,7 @@ void Dojo::AdvanceFrame()
     index++;
 }
 
-void Dojo::AddNetFrame(const char* received_data)
+void Dojo::AddFrame(const char* received_data, bool overwrite)
 {
   char data[DOJO_FRAME_SIZE];
   memcpy((void*)data, received_data, DOJO_FRAME_SIZE);
@@ -140,7 +140,14 @@ void Dojo::AddNetFrame(const char* received_data)
   std::lock_guard<std::mutex> lock(inputs_mtx);
 
   if (net_frames[frame_player].count(effective_frame_num))
-    return;
+  {
+    if (!overwrite)
+      return;
+    net_frames[frame_player].erase(effective_frame_num);
+    net_inputs[frame_player].erase(effective_frame_num);
+    net_analog[frame_player].erase(effective_frame_num);
+    net_gun[frame_player].erase(effective_frame_num);
+  }
 
   net_frames[frame_player].emplace(effective_frame_num, data_to_queue);
   net_inputs[frame_player].emplace(effective_frame_num, Frame::GetDigital((uint8_t*)data));
@@ -160,6 +167,16 @@ void Dojo::AddNetFrame(const char* received_data)
     Netplay::frames_to_send.push(data_to_queue);
 
   //std::cout << Frame::Str((uint8_t*)data_to_queue.data()) << std::endl;
+}
+
+void Dojo::AddNetFrame(const char* received_data)
+{
+  AddFrame(received_data, false);
+}
+
+void Dojo::AddLocalFrame(const char* data)
+{
+  AddFrame(data, true);
 }
 
 uint32_t Dojo::WipePlayerInputs(int player_no, uint32_t digital)
