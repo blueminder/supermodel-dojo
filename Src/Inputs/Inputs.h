@@ -91,6 +91,7 @@ public:
   std::shared_ptr<CSwitchInput> uiExit;
   std::shared_ptr<CSwitchInput> uiReset;
   std::shared_ptr<CSwitchInput> uiPause;
+  std::shared_ptr<CSwitchInput> uiCommandMenu;
   std::shared_ptr<CSwitchInput> uiFullScreen;
   std::shared_ptr<CSwitchInput> uiSaveState;
   std::shared_ptr<CSwitchInput> uiChangeSlot;

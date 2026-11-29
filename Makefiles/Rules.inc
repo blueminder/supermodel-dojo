@@ -202,6 +202,7 @@ SRC_FILES = \
 	Src/OSD/SDL/SDLInputSystem.cpp \
 	Src/OSD/SDL/Crosshair.cpp \
 	Src/OSD/SDL/Overlay.cpp \
+	Src/OSD/SDL/CommandMenu.cpp \
 	Src/OSD/Outputs.cpp \
 	Src/Sound/MPEG/MpegAudio.cpp \
 	Src/Model3/Crypto.cpp \

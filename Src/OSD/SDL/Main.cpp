@@ -120,6 +120,8 @@
 #include "Dojo/Dojo.h"
 
 #include "Overlay.h"
+#include "CommandMenu.h"
+#include "Main.h"
 
 /******************************************************************************
  Global Run-time Config
@@ -712,7 +714,7 @@ static void TestPolygonHeaderBits(IEmulator *Emu)
 static std::string s_replayGameName;
 
 // replay game name falls back to the CRC-identified set when no zip was launched
-static std::string ReplayGameName(const std::string &identifiedName)
+std::string ReplayGameName(const std::string &identifiedName)
 {
   return s_replayGameName.empty() ? identifiedName : s_replayGameName;
 }
@@ -745,7 +747,7 @@ static bool CheckSaveStatesSupported(IEmulator *Emu)
   return false;
 }
 
-static void SaveState(IEmulator *Model3, bool clip_save=false)
+void SaveState(IEmulator *Model3, bool clip_save)
 {
   if (!CheckSaveStatesSupported(Model3))
     return;
@@ -774,7 +776,7 @@ static void SaveState(IEmulator *Model3, bool clip_save=false)
   InfoLog("Saved state to '%s'.", file_path.c_str());
 }
 
-static void LoadState(IEmulator *Emu, std::string file_path = std::string())
+void LoadState(IEmulator *Emu, std::string file_path)
 {
   if (!CheckSaveStatesSupported(Emu))
     return;
@@ -1102,6 +1104,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   bool        gameHasLightguns = false;
   bool        quit = false;
   bool        paused = false;
+  bool        commandMenuHostSet = false; // command menu host hooks installed
   bool        netStall = false;   // paused because the opponent's input has not arrived
   bool        dumpTimings = false;
   bool        fastForward = false;
@@ -1454,11 +1457,59 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
     {
 #endif // SUPERMODEL_DEBUGGER
 
+    auto setCommandMenu = [&](bool open)
+    {
+      SetCommandMenuOpen(open);
+      paused = open;
+
+      if (open)
+      {
+        Emu->PauseThreads();
+        SetAudioEnabled(false);
+      }
+      else
+      {
+        Emu->ResumeThreads();
+        SetAudioEnabled(true);
+      }
+
+      snprintf(titleStr, sizeof(titleStr), "%s%s", baseTitleStr, open ? " (Paused)" : "");
+      SDL_SetWindowTitle(s_window, titleStr);
+
+      if (Outputs != NULL)
+        Outputs->SetValue(OutputPause, paused);
+
+      Inputs->GetInputSystem()->SetMouseVisibility(open || !s_runtime_config["FullScreen"].ValueAs<bool>());
+    };
+
+    if (!commandMenuHostSet)
+    {
+      CommandMenuHost commandMenuHost;
+      commandMenuHost.setMenuOpen = setCommandMenu;
+      commandMenuHost.emu = Emu;
+      commandMenuHost.paused = &paused;
+      commandMenuHost.quit = &quit;
+      commandMenuHost.saveSlot = &s_saveSlot;
+      SetCommandMenuHost(commandMenuHost);
+      commandMenuHostSet = true;
+    }
+
+    RunCommandMenuFrame();
+
     // Check UI controls
     if (Inputs->uiExit->Pressed())
     {
       // Quit emulator
       quit = true;
+    }
+    else if (Inputs->uiCommandMenu->Pressed())
+    {
+      if (!Dojo::netplay)
+        setCommandMenu(!IsCommandMenuOpen());
+    }
+    else if (IsCommandMenuOpen())
+    {
+      // menu open: block all other UI shortcuts
     }
     else if (Inputs->uiReset->Pressed())
     {
@@ -1502,6 +1553,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
         Emu->ResumeThreads();
         SetAudioEnabled(true);
         SDL_SetWindowTitle(s_window, baseTitleStr);
+        SetCommandMenuOpen(false);
       }
 
       // Send paused value as output
@@ -1536,7 +1588,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
 
       Emu->AttachRenderers(Render2D, Render3D, superAA);
 
-      Inputs->GetInputSystem()->SetMouseVisibility(!s_runtime_config["FullScreen"].ValueAs<bool>());
+      Inputs->GetInputSystem()->SetMouseVisibility(IsCommandMenuOpen() || !s_runtime_config["FullScreen"].ValueAs<bool>());
     }
     else if (Dojo::training && Inputs->uiSwitchPlayer->Pressed())
     {

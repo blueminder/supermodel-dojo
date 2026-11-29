@@ -664,7 +664,7 @@ static void AddDojoKeys(Util::Config::Node& config, KeyBindState& kb, CInputs& i
 {
     struct Group { const char* name; std::vector<std::shared_ptr<CInput>> cmds; };
     const std::vector<Group> groups = {
-        { "Emulator",      { inputs.uiClipRecord, inputs.uiScreenshot, inputs.uiLoadState, inputs.uiChangeSlot, inputs.uiSaveState, inputs.uiFastForward } },
+        { "Emulator",      { inputs.uiCommandMenu, inputs.uiClipRecord, inputs.uiScreenshot, inputs.uiLoadState, inputs.uiChangeSlot, inputs.uiSaveState, inputs.uiFastForward } },
         { "Replays",        { inputs.uiPause, inputs.uiTakeoverReplay2, inputs.uiTakeoverReplay1 } },
         { "Training Mode",  { inputs.uiTogglePlayLoop, inputs.uiPlaySlot1, inputs.uiPlaySlot2, inputs.uiPlaySlot3,
                               inputs.uiRecordSlot1, inputs.uiRecordSlot2, inputs.uiRecordSlot3, inputs.uiSwitchPlayer } },
@@ -1711,7 +1711,7 @@ static std::string GetRomPath(int selectedGame, const std::map<std::string, Game
 // Scale factor of the primary display, where the window opens (1 = 96 DPI). Windows only: a DPI aware build (per its manifest)
 // works in physical pixels, an unaware one is told 96 DPI and gets scaled by Windows. Elsewhere SDL reports the
 // monitor's physical DPI rather than the user's scaling preference.
-static float GetDPIScale()
+float GetDPIScale()
 {
 #ifdef _WIN32
     float ddpi = 96.0f;

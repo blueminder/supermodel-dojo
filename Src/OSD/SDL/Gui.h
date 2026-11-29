@@ -38,4 +38,6 @@ namespace Util
 // replayFile receives the path of the replay to launch, if any was selected
 std::vector<std::string> RunGUI(const std::string& configPath, const Util::Config::Node& fileConfig, bool& launchTraining, std::string& replayFile);
 
+float GetDPIScale();
+
 #endif // !_GUI_H_
