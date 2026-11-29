@@ -1,0 +1,10 @@
+# shared upstream files stored with crlf line endings; never let git convert them
+Src/Inputs/Inputs.cpp -text
+Src/Inputs/Inputs.h -text
+Src/OSD/SDL/Main.cpp -text
+Src/OSD/SDL/Gui.cpp -text
+Src/OSD/SDL/Gui.h -text
+Src/OSD/FileSystemPath.h -text
+Src/OSD/Unix/FileSystemPath.cpp -text
+Src/OSD/Windows/FileSystemPath.cpp -text
+Src/OSD/OSX/FileSystemPath.cpp -text
