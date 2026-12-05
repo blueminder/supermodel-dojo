@@ -1724,6 +1724,34 @@ CInputSource* CInputSystem::ParseSource(const char *mapping, bool fullAxisOnly)
   return ParseMultiSource(mapping, fullAxisOnly, true);
 }
 
+bool CInputSystem::ToggleAxisInversion(const string& mapping, bool &inverted, string &toggled)
+{
+  int devNum, axisNum, axisDir;
+  const char *name = NULL;
+
+  size_t partIndex = ParseDevMapping(mapping, "MOUSE", devNum);
+  if (partIndex != (size_t)-1)
+  {
+    EMousePart msePart = LookupMousePart(mapping.substr(partIndex));
+    if (!IsFullAxis(msePart) || !GetAxisDetails(msePart, axisNum, axisDir))
+      return false;
+    name = LookupName(GetMouseAxis(axisNum, axisDir == AXIS_FULL ? AXIS_INVERTED : AXIS_FULL));
+  }
+  else if ((partIndex = ParseDevMapping(mapping, "JOY", devNum)) != (size_t)-1)
+  {
+    EJoyPart joyPart = LookupJoyPart(mapping.substr(partIndex));
+    if (!IsFullAxis(joyPart) || !GetAxisDetails(joyPart, axisNum, axisDir))
+      return false;
+    name = LookupName(GetJoyAxis(axisNum, axisDir == AXIS_FULL ? AXIS_INVERTED : AXIS_FULL));
+  }
+  if (name == NULL)
+    return false;
+
+  inverted = axisDir == AXIS_INVERTED;
+  toggled = mapping.substr(0, partIndex) + name;  // keeps the device, eg JOY1_
+  return true;
+}
+
 void CInputSystem::ClearSettings()
 {
   // Delete all key settings
@@ -2172,7 +2200,7 @@ std::string CInputSystem::GetJoystickAxisCalibrationInstructions(unsigned axisNu
   return s;
 }
 
-bool CInputSystem::CalculateJoystickAxisCalibration(int posVal, int negVal, int offMinVal, int offMaxVal, int &offVal, unsigned &deadZone)
+bool CInputSystem::CalculateJoystickAxisCalibration(int posVal, int &negVal, int offMinVal, int offMaxVal, int &offVal, unsigned &deadZone)
 {
   if (offMinVal <= 0 && offMaxVal >= 0)
     offVal = 0;
@@ -2185,6 +2213,25 @@ bool CInputSystem::CalculateJoystickAxisCalibration(int posVal, int negVal, int 
 
   unsigned posRange = abs(posVal - offVal);
   unsigned negRange = abs(negVal - offVal);
+
+  // A pedal on its own axis rests at one end, so steps 2 and 3 both record the released position and the
+  // axis has no negative side.  Use the released position (the one furthest from the pressed value) as
+  // both the min and off values, with a dead zone that just covers the jitter seen while released.
+  if (posRange > 0 && negRange * 10 < posRange)
+  {
+    int restVal = negVal;
+    if (abs(offMinVal - posVal) > abs(restVal - posVal))
+      restVal = offMinVal;
+    if (abs(offMaxVal - posVal) > abs(restVal - posVal))
+      restVal = offMaxVal;
+    negVal = restVal;
+    offVal = restVal;
+    unsigned pedalRange = abs(posVal - restVal);
+    unsigned jitter = max<unsigned>(abs(offMinVal - restVal), abs(offMaxVal - restVal));
+    deadZone = max<unsigned>(1, (unsigned)ceil(100.0 * (double)jitter / (double)pedalRange));
+    return pedalRange > 3000 && deadZone < 90;
+  }
+
   if (posRange == 0 || negRange == 0)
     return false;
   unsigned posOffRange = (unsigned)(posVal > offVal ? offMaxVal - offVal : offVal - offMinVal);

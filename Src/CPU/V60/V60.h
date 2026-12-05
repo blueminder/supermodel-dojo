@@ -116,11 +116,21 @@ public:
 	// they are (as in MAME). Also clears a fatal halt.
 	void Reset();
 
+	// MAME's v70_device: the V70 (uPD70616) runs the same instructions with a 32-bit
+	// bus. Here the bus model stays 16-bit (the System Multi 32's registers are on the
+	// same byte lanes either way); only the processor ID differs (PIR 0x7000).
+	void SetV70() { m_reg[REG_PIR] = 0x00007000; }
+
 	// MAME execute_run(): runs until the cycle budget is used up (8 cycles per instruction,
 	// MAME's "average"), or the timeslice is aborted. Returns cycles actually executed
 	// (can exceed 'cycles' by up to 7 because of the fixed 8-cycle charge, exactly as MAME
 	// overshoots m_icount).
 	int Run(int cycles);
+
+	// Cycles executed so far in the current Run() (0 outside Run()): with the
+	// cycles of earlier Run()s, the CPU's local time, as MAME's machine().time()
+	// during an access.
+	int GetRunCycles() const;
 
 	// MAME v60_device::stall() + end of timeslice.
 	// MAME's stall() only sets m_stall_io. The flag is tested ONLY by the IN instructions
@@ -233,6 +243,7 @@ private:
 	bool m_inRun;
 	bool m_fatal;
 	int m_cyclesStolen;
+	int m_runCycles = 0;	// the cycles requested of the current Run()
 	std::vector<std::pair<int, int>> m_pendingInputs;
 
 	// ---- MAME v60_device state ----

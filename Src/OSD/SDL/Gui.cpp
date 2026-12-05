@@ -510,6 +510,15 @@ static std::vector<std::string> SplitByComma(const std::string& input)
     return result;
 }
 
+static std::string JoinByComma(const std::vector<std::string>& list)
+{
+    std::string result;
+    for (size_t i = 0; i < list.size(); i++) {
+        result += (i ? "," : "") + list[i];
+    }
+    return result;
+}
+
 struct KeyBindState
 {
     std::shared_ptr<CInput> input;
@@ -538,20 +547,37 @@ static void BindKeys(Util::Config::Node& config, KeyBindState& kb, bool openPopu
     if (bpm) {
         ImGui::SetWindowFocus("Key Binding");
 
-        if (ImGui::BeginTable("ShortcutTable", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
+        if (ImGui::BeginTable("ShortcutTable", 3, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg)) {
 
             ImGui::TableSetupColumn("Action");
             ImGui::TableSetupColumn("Keys");
+            ImGui::TableSetupColumn("Invert", ImGuiTableColumnFlags_WidthFixed);
             ImGui::TableHeadersRow();
 
             auto keyList = SplitByComma(kb.input->GetMapping());
+            bool analog = (kb.input->flags & (INPUT_FLAGS_ANALOG | INPUT_FLAGS_AXIS)) != 0;
 
-            for (auto& k : keyList) {
+            for (size_t i = 0; i < keyList.size(); i++) {
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::Text("%s", kb.input->label);
                 ImGui::TableNextColumn();
-                ImGui::Text("%s", k.c_str());
+                ImGui::Text("%s", keyList[i].c_str());
+                ImGui::TableNextColumn();
+
+                // Invert: only for a whole mouse or joystick axis on an analog control (eg JOY1_XAXIS <-> JOY1_XAXIS_INV)
+                bool inverted = false;
+                std::string toggled;
+                bool invertible = analog && CInputSystem::ToggleAxisInversion(keyList[i], inverted, toggled);
+                ImGui::PushID((int)i);
+                ImGui::BeginDisabled(!invertible || kb.waitingForInput);
+                if (ImGui::Checkbox("##Invert", &inverted)) {
+                    keyList[i] = toggled;
+                    kb.input->SetMapping(JoinByComma(keyList).c_str());
+                    kb.input->StoreToConfig(&config);
+                }
+                ImGui::EndDisabled();
+                ImGui::PopID();
             }
 
             ImGui::EndTable();
@@ -1819,7 +1845,7 @@ std::vector<std::string> RunGUI(const std::string& configPath, const Util::Confi
 
     // Create SDL window
     s_uiScale = GetDPIScale();
-    SDL_Window* window = SDL_CreateWindow("Supermodel Dojo", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, int(950 * s_uiScale), int(600 * s_uiScale), window_flags);
+    SDL_Window* window = SDL_CreateWindow("Supermodel Dojo", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, int(1024 * s_uiScale), int(600 * s_uiScale), window_flags);
     if (!window) {
         std::cerr << "Window could not be created! Error: " << SDL_GetError() << std::endl;
         SDL_Quit();
