@@ -260,7 +260,7 @@ void DrawCommandMenu()
   if (s_clipAllowed)
   {
     PushToggleButtonColors(s_clipRecording);
-    if (ImGui::Button(s_clipRecording ? ICON_KI_STOP "  Stop Replay Clip" : ICON_KI_REC "  Record Replay Clip", btnSize))
+    if (ImGui::Button(s_clipRecording ? ICON_KI_STOP "  Stop Recording" : ICON_KI_REC "  Start Recording", btnSize))
       s_result = CommandMenuResult::ToggleClipRecord;
     ImGui::PopStyleColor(2);
     ImGui::NextColumn();
