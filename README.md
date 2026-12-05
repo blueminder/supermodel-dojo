@@ -1,7 +1,7 @@
 <p align="center"><img src="SMD.png" alt="Supermodel Dojo Logo" width="600"><br /><i>Logo Credit: <a href="https://www.deviantart.com/mkfan12">@Frosted_Moontips</a></i></p>
 <h1 align="center">Supermodel Dojo</h1>
 
-**Supermodel Dojo** is a fork of [**Supermodel**](https://github.com/trzy/Supermodel), a Sega Model 1/2/3 emulator, with a focus on netplay features, replay, and training options for competitive play.  We intend to keep **Supermodel Dojo** updated with the latest upstream changes made to the parent project.
+**Supermodel Dojo** is a fork of [**Supermodel**](https://github.com/trzy/Supermodel), a Sega Model series & System 32 emulator, with a focus on netplay features, replay, and training options for competitive play. I intend to keep **Supermodel Dojo** updated with the latest upstream changes made to the parent project for the sake of ROM compatibility and stability.
 
 # Netplay & Replay Supported Games
 
@@ -154,11 +154,15 @@ For instance, if my opponent’s average ping is 42 ms, I would divide it by 32 
 
 If you or your opponent are on WiFi, or you have a fluctuating connection, be sure to bump the delay up a little bit to compensate for this.
 
+## Developer Note
+
+While I make an effort to be as hands-on as possible in this fork to maintain a consistent understanding of Dojo features and the overall codebase, I stand on the shoulders of giants and am not responsible for the tools they use.
+
 ## Build Instructions
 
 ### Windows
 
-The preferred method for building Supermodel is to use GCC and MSYS2. After installing [MSYS2](https://msys2.org), open the MSYS2 shell and install the required dependencies using the pacman package manager:
+The preferred method for building Supermodel Dojo is to use GCC and MSYS2. After installing [MSYS2](https://msys2.org), open the MSYS2 shell and install the required dependencies using the pacman package manager:
 
 - GCC (```mingw64/mingw-w64-x86_64-gcc```)
 - Make (```mingw64/mingw-w64-x86_64-make```)
@@ -181,9 +185,6 @@ mingw32-make -f Makefiles/Makefile.Win32 NET_BOARD=1
 ```
 
 You will find `supermodel` in the `bin` folder.
-
-If you wish to build via Visual Studio 2026,
-Make sure to run the Get_Libs.cmd files in the libraries directory. It will automatically pull in the required dependencies. Then either build inside the GUI or use the Build.cmd file in the MSVC folder.
 
 ### Linux
 
