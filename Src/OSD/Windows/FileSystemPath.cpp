@@ -31,33 +31,47 @@ namespace FileSystemPath
         return defaultPath;
     }
 
-    // Generates a path to be used by Supermodel files
+    // Generates a path to be used by Supermodel files, creating it if needed
     std::string GetPath(PathType pathType)
     {
+        const char *path;
         switch (pathType)
         {
         case Analysis:
-            return "Analysis/";
+            path = "Analysis/";
+            break;
         case Config:
-            return "Config/";
+            path = "Config/";
+            break;
         case Log:
             return "";
         case NVRAM:
-            return "NVRAM/";
+            path = "NVRAM/";
+            break;
         case Saves:
-            return "Saves/";
+            path = "Saves/";
+            break;
         case Screenshots:
-            return "";
+            path = "Screenshots/";
+            break;
         case ROMs:
-            return "ROMs/";
+            path = "ROMs/";
+            break;
         case Replays:
-            return "Replays/";
+            path = "Replays/";
+            break;
         case Assets:
-            return "Assets/";
+            path = "Assets/";
+            break;
         case InputRecordings:
-            return "InputRecordings/";
+            path = "InputRecordings/";
+            break;
+        default:
+            return "";
         }
 
-        return "";
+        std::error_code ec;
+        std::filesystem::create_directories(path, ec);
+        return path;
     }
 }

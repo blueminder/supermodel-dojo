@@ -39,12 +39,9 @@ namespace FileSystemPath
     // If directory doesn't exist, create it
     int MakeDir(std::string dir)
     {
-        if (!PathExists(dir))
-        {
-            return mkdir(dir.c_str(), 0775);
-        }
-
-        return 0;
+        std::error_code ec;
+        std::filesystem::create_directories(dir, ec);
+        return ec ? -1 : 0;
     }
 
     std::string GetExePath()
@@ -147,7 +144,7 @@ namespace FileSystemPath
         if (FileSystemPath::PathExists("Config") && homePath.empty())
         {
             // Use current directory
-            if (pathType != Screenshots && pathType != Log)
+            if (pathType != Log)
             {
                 finalPath = strPathType;
                 FileSystemPath::MakeDir(finalPath);
