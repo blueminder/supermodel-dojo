@@ -342,6 +342,7 @@ void ToggleClipRecord()
       false,
       false,
       false,
+      Dojo::transmitting,
       Dojo::Replay::clip_state);
 
     if (!*s_host.paused)

@@ -5,6 +5,9 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <cstdint>
+#include <string>
+#include <vector>
 
 namespace Dojo::Replay {
   struct ReplayHeader
@@ -22,6 +25,9 @@ namespace Dojo::Replay {
   };
 
   std::string currentISO8601TimeUTC();
+
+  std::vector<uint8_t> BuildHeaderMessage(const std::string& game_name);
+  std::vector<uint8_t> BuildPlayerInfoMessage();
 
   std::string CreateReplayFile(const std::string& game_name, const std::string& state_path);
   void AppendHeaderToFile(const std::string& game_name);

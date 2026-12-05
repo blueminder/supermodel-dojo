@@ -90,11 +90,8 @@ std::string Dojo::Replay::CreateReplayFile(const std::string& game_name, const s
   return filename;
 }
 
-void Dojo::Replay::AppendHeaderToFile(const std::string& game_name)
+std::vector<uint8_t> Dojo::Replay::BuildHeaderMessage(const std::string& game_name)
 {
-  std::ofstream fout(Dojo::Replay::file_path,
-    std::ios::out | std::ios::binary | std::ios_base::app);
-
   Message::Writer spectate_start;
 
   spectate_start.AppendHeader(1, SPECTATE_START);
@@ -115,10 +112,28 @@ void Dojo::Replay::AppendHeaderToFile(const std::string& game_name)
   // version 6+: BLAKE3 of the ROM zip; informational, mismatches are warned on playback
   spectate_start.AppendString(Blake3FileHex(Dojo::Replay::rom_path));
 
-  std::vector<uint8_t> message = spectate_start.Msg();
+  return spectate_start.Msg();
+}
 
-  fout.write((const char*)spectate_start.Msg().data(), (std::streamsize)(spectate_start.GetSize() + (uint32_t)DOJO_HEADER_LEN));
+void Dojo::Replay::AppendHeaderToFile(const std::string& game_name)
+{
+  std::ofstream fout(Dojo::Replay::file_path,
+    std::ios::out | std::ios::binary | std::ios_base::app);
+
+  std::vector<uint8_t> message = BuildHeaderMessage(game_name);
+
+  fout.write((const char*)message.data(), (std::streamsize)message.size());
   fout.close();
+}
+
+std::vector<uint8_t> Dojo::Replay::BuildPlayerInfoMessage()
+{
+  Message::Writer player_info;
+  player_info.AppendHeader(1, PLAYER_INFO);
+  player_info.AppendString(std::string("Player1") + std::string("#undefined,0,XX"));
+  player_info.AppendString(std::string("Player2") + std::string("#undefined,0,XX"));
+
+  return player_info.Msg();
 }
 
 void Dojo::Replay::AppendPlayerInfoToFile()
@@ -126,14 +141,9 @@ void Dojo::Replay::AppendPlayerInfoToFile()
   std::ofstream fout(Dojo::Replay::file_path,
     std::ios::out | std::ios::binary | std::ios_base::app);
 
-  Message::Writer player_info;
-  player_info.AppendHeader(1, PLAYER_INFO);
-  player_info.AppendString(std::string("Player1") + std::string("#undefined,0,XX"));
-  player_info.AppendString(std::string("Player2") + std::string("#undefined,0,XX"));
+  std::vector<uint8_t> message = BuildPlayerInfoMessage();
 
-  std::vector<uint8_t> message = player_info.Msg();
-
-  fout.write((const char*)player_info.Msg().data(), (std::streamsize)(player_info.GetSize() + (uint32_t)DOJO_HEADER_LEN));
+  fout.write((const char*)message.data(), (std::streamsize)message.size());
   fout.close();
 }
 

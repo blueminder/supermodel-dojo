@@ -116,7 +116,7 @@ void Dojo::Poll::ButtonAction(std::shared_ptr<CInput> btn)
 		}
 	}
 
-	if (Dojo::record || Dojo::training || Dojo::netplay)
+	if (Dojo::record || Dojo::training || Dojo::netplay || Dojo::transmitting)
 	{
 		if (btn->value)
 			outgoing.set(idx);
@@ -169,7 +169,7 @@ void Dojo::Poll::AxisAction(std::shared_ptr<CInput> axis)
 void Dojo::Poll::EndAction()
 {
 	uint32_t digital = (uint32_t)outgoing.to_ulong();
-	if (Dojo::record || Dojo::training || Dojo::netplay)
+	if (Dojo::record || Dojo::training || Dojo::netplay || Dojo::transmitting)
 	{
 		std::string outgoing_frame = Dojo::Frame::Create(Dojo::index, Dojo::player, Dojo::delay, digital, analog,
 			(uint32_t)(gun & 0xFFFFFFFFull), (uint32_t)(gun >> 32));

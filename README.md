@@ -154,6 +154,18 @@ For instance, if my opponent’s average ping is 42 ms, I would divide it by 32 
 
 If you or your opponent are on WiFi, or you have a fluctuating connection, be sure to bump the delay up a little bit to compensate for this.
 
+## Spectating & Transmission
+
+To transmit your current game session to a listening spectator, add the `-transmit` argument with the spectator's address:
+
+```supermodel.exe ROMs/vf3.zip -transmit -spectator-ip="127.0.0.1" -spectator-port=7000```
+
+To spectate, launch the same ROM set with `-receive -host` and set a listening port. The session stays paused until 600 frames are buffered:
+
+```supermodel.exe ROMs/vf3.zip -receive -host -target-port=7000```
+
+The transmitter sends the same byte stream as a replay file, so a spectator that listens before the session starts sees the complete match from frame 0.
+
 ## Developer Note
 
 While I make an effort to be as hands-on as possible in this fork to maintain a consistent understanding of Dojo features and the overall codebase, I stand on the shoulders of giants and am not responsible for the tools they use.

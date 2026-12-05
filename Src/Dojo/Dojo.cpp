@@ -1,6 +1,6 @@
 #include "Dojo.h"
 
-void Dojo::Init(const std::string& game_name, bool record_session, bool train_session, bool receiving, bool hosting, bool netplay, const std::string& state_path)
+void Dojo::Init(const std::string& game_name, bool record_session, bool train_session, bool receiving, bool hosting, bool netplay, bool transmit_session, const std::string& state_path)
 {
     index = 0;
     // playback loop anchors on the frame index: reset it with the counter
@@ -48,6 +48,7 @@ void Dojo::Init(const std::string& game_name, bool record_session, bool train_se
       Dojo::receiving = true;
       paused = true;
       playback = true;
+      net_replay = true;
       Receiver::Launch();
     }
 
@@ -62,6 +63,12 @@ void Dojo::Init(const std::string& game_name, bool record_session, bool train_se
         delay = 1;
       Dojo::netplay = true;
       Netplay::Launch(hosting);
+    }
+
+    if (transmit_session)
+    {
+      transmitting = true;
+      Transmitter::Launch();
     }
 
     Dojo::hosting = hosting;
@@ -91,7 +98,7 @@ void Dojo::Init(const std::string& game_name, bool record_session, bool train_se
           Replay::ValidateFinalFrame();
     }
 
-    if (!netplay)
+    if (!netplay && !receiving)
       FillDelay();
 }
 
@@ -133,6 +140,24 @@ void Dojo::AdvanceFrame()
         record = false;
         Replay::FinalizeRecording();
         std::cout << "Recording Stopped: Incomplete Player Pair At Frame " << index << std::endl;
+      }
+    }
+
+    // transmission: queue the frame about to execute
+    if (Dojo::transmitting && !Dojo::Transmitter::transmitter_ended)
+    {
+      std::lock_guard<std::mutex> lock(inputs_mtx);
+
+      if (!netplay)
+      {
+        Dojo::Transmitter::PushFrame(net_frames[0].at(index));
+        if (PlayerFramesFilledNoLock(index))
+          Dojo::Transmitter::PushFrame(net_frames[1].at(index));
+      }
+      else if (PlayerFramesFilledNoLock(index))
+      {
+        Dojo::Transmitter::PushFrame(net_frames[0].at(index));
+        Dojo::Transmitter::PushFrame(net_frames[1].at(index));
       }
     }
 

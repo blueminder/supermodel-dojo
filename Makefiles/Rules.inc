@@ -242,6 +242,7 @@ SRC_FILES = \
 	Src/Dojo/InputPoll.cpp \
 	Src/Dojo/Receiver.cpp \
 	Src/Dojo/Netplay.cpp \
+	Src/Dojo/Transmitter.cpp \
 	$(PLATFORM_SRC_FILES)
 
 ifeq (,$(findstring -DSUPERMODEL_OSX,$(PLATFORM_CXXFLAGS)))

@@ -875,7 +875,7 @@ static void LoadNVRAM(IEmulator *Emu)
     return;
   }
 
-  if (!(Dojo::netplay || Dojo::record || Dojo::training || Dojo::playback || Dojo::Replay::file_path.size() > 0))
+  if (!(Dojo::netplay || Dojo::record || Dojo::training || Dojo::playback || Dojo::transmitting || Dojo::Replay::file_path.size() > 0))
   {
     // Load
     Emu->LoadNVRAM(&NVRAM);
@@ -1156,6 +1156,8 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   Dojo::Replay::file_path = s_runtime_config["ReplayFile"].ValueAs<std::string>();
   Dojo::target_ip = s_runtime_config["TargetIP"].ValueAs<std::string>();
   Dojo::target_port = s_runtime_config["TargetPort"].ValueAs<uint16_t>();
+  Dojo::spectator_ip = s_runtime_config["SpectatorIP"].ValueAs<std::string>();
+  Dojo::spectator_port = s_runtime_config["SpectatorPort"].ValueAs<uint16_t>();
   Dojo::delay = s_runtime_config["Delay"].ValueAs<uint32_t>();
   Dojo::source_port = s_runtime_config["SourcePort"].ValueAs<uint16_t>();
 
@@ -1164,11 +1166,13 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   bool receiving = false;
   bool hosting = false;
   bool netplay = false;
+  bool transmitSession = false;
 
   trainSession = s_runtime_config.Get("TrainingSession").ValueAs<bool>();
   receiving = s_runtime_config.Get("Receiving").ValueAs<bool>();
   hosting = s_runtime_config.Get("ActAsServer").ValueAs<bool>();
   netplay = s_runtime_config.Get("Netplay").ValueAs<bool>();
+  transmitSession = s_runtime_config.Get("Transmitting").ValueAs<bool>();
   recordSession = s_runtime_config.Get("RecordSession").ValueAs<bool>() ||
     (netplay && s_runtime_config.Get("RecordNetSession").ValueAs<bool>());
   Dojo::debug = s_runtime_config.Get("DojoDebug").ValueAs<bool>();
@@ -1324,7 +1328,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   Dojo::serial_gun_game = !!(game.inputs & (Game::INPUT_GUN1 | Game::INPUT_GUN2));
   Dojo::vehicle_game = !!(game.inputs & (Game::INPUT_VEHICLE | Game::INPUT_HARLEY));
 
-  Dojo::Init(ReplayGameName(Emu->GetGame().name), recordSession, trainSession, receiving, hosting, netplay, initialState);
+  Dojo::Init(ReplayGameName(Emu->GetGame().name), recordSession, trainSession, receiving, hosting, netplay, transmitSession, initialState);
 
   while (!quit)
   {
@@ -1350,7 +1354,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
       Dojo::clear_nvram = false;
       baselineLoaded = true;
     }
-    else if ((Dojo::playback || Dojo::training || Dojo::record) && !Dojo::netplay && !baselineLoaded)
+    else if ((Dojo::playback || Dojo::training || Dojo::record || Dojo::transmitting) && !Dojo::netplay && !baselineLoaded)
     {
       LoadBaselineNVRAM(Emu);
       baselineLoaded = true;
@@ -1942,7 +1946,9 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   }
 #endif // SUPERMODEL_DEBUGGER
 
-  if (!(Dojo::netplay || Dojo::record || Dojo::training || Dojo::playback || Dojo::Replay::file_path.size() > 0))
+  Dojo::Transmitter::End();
+
+  if (!(Dojo::netplay || Dojo::record || Dojo::training || Dojo::playback || Dojo::transmitting || Dojo::Replay::file_path.size() > 0))
   {
     // Save NVRAM
     SaveNVRAM(Emu);
@@ -2445,6 +2451,9 @@ Util::Config::Node DefaultConfig()
   config.Set("ActAsServer", false);
   config.Set("TargetIP", "127.0.0.1");
   config.Set("TargetPort", 5000);
+  config.Set("Transmitting", false);
+  config.Set("SpectatorIP", "");
+  config.Set("SpectatorPort", 7000);
   config.Set("Netplay", false);
   config.Set("DojoDebug", false);
   config.Set("Delay", 0);
@@ -2627,6 +2636,8 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
     { "-replay-file",           "ReplayFile"              },
     { "-target-ip",             "TargetIP"                },
     { "-target-port",           "TargetPort"              },
+    { "-spectator-ip",          "SpectatorIP"             },
+    { "-spectator-port",        "SpectatorPort"           },
     { "-delay",                 "Delay"                   },
     { "-source-port",           "SourcePort"              },
   };
@@ -2686,6 +2697,7 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
     { "-receive",             { "Receiving",        true } },
     { "-host",                { "ActAsServer",      true } },
     { "-netplay",             { "Netplay",          true } },
+    { "-transmit",            { "Transmitting",     true } },
     { "-dojo-debug",          { "DojoDebug",        true } },
   };
   for (int i = 1; i < argc; i++)

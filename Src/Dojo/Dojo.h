@@ -22,6 +22,7 @@
 
 #include "InputPoll.h"
 #include "Receiver.h"
+#include "Transmitter.h"
 #include "Netplay.h"
 
 #include "OSD/Logger.h"
@@ -36,7 +37,7 @@
 #define DOJO_VEHICLE_REST 0x00000080u
 
 namespace Dojo {
-    void Init(const std::string& game_name, bool record_session, bool train_session, bool receiving, bool hosting, bool netplay, const std::string& state_path);
+    void Init(const std::string& game_name, bool record_session, bool train_session, bool receiving, bool hosting, bool netplay, bool transmit_session, const std::string& state_path);
     void FillDelay();
     void AdvanceFrame();
     void AddNetFrame(const char* received_data);
@@ -88,6 +89,7 @@ namespace Dojo {
     inline bool receiving = false;
     inline bool hosting = false;
     inline bool netplay = false;
+    inline bool transmitting = false;
 
     inline int player = 0;
 
@@ -97,6 +99,9 @@ namespace Dojo {
     inline std::string target_ip;
     inline uint16_t target_port = 5000;
     inline uint16_t source_port = 0;
+
+    inline std::string spectator_ip;
+    inline uint16_t spectator_port = 7000;
 
     inline bool net_replay = false;
 

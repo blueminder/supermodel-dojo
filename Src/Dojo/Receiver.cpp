@@ -101,7 +101,7 @@ void Dojo::Receiver::ReceiverThread()
 
     std::vector<uint8_t> msg = spectate_request.Msg();
 
-    result = SDLNet_TCP_Send(tcpsock, msg.data(), spectate_request.GetSize()); /* add 1 for the NULL */
+    result = SDLNet_TCP_Send(tcpsock, msg.data(), (int)msg.size());
     if (result < (int)spectate_request.GetSize())
     {
       printf("SDLNet_TCP_Send: %s\n", SDLNet_GetError());
