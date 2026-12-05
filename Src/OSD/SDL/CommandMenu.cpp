@@ -32,7 +32,7 @@ enum class CommandMenuResult
   SwitchPlayer
 };
 
-enum class CommandMenuSavestateMode { Enabled, Disabled, Hidden };
+enum class CommandMenuSavestateMode { Enabled, LoadDisabled, Hidden };
 
 static CommandMenuHost s_host;
 static bool s_clipAllowed = true;
@@ -151,9 +151,17 @@ static void PushToggleButtonColors(bool active)
 
 static void SlotRowButtons(float scale, const char* loadLabel, CommandMenuResult loadResult,
                            const char* slotIcon, const char* slotPopupId, unsigned& slot, bool& slotChanged,
-                           const char* saveLabel, CommandMenuResult saveResult)
+                           const char* saveLabel, CommandMenuResult saveResult, bool loadDisabled = false)
 {
-  if (ImGui::Button(loadLabel, ImVec2(ROW_BUTTON_WIDTH * scale, BUTTON_HEIGHT * scale)))
+  if (loadDisabled)
+  {
+    ImGui::BeginDisabled();
+    ImGui::Button(loadLabel, ImVec2(ROW_BUTTON_WIDTH * scale, BUTTON_HEIGHT * scale));
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+      ImGui::SetTooltip("%s is disabled during session recording", loadLabel);
+  }
+  else if (ImGui::Button(loadLabel, ImVec2(ROW_BUTTON_WIDTH * scale, BUTTON_HEIGHT * scale)))
     s_result = loadResult;
   ImGui::SameLine();
 
@@ -196,15 +204,10 @@ void DrawCommandMenu()
 
   if (s_savestateMode != CommandMenuSavestateMode::Hidden)
   {
-    if (s_savestateMode == CommandMenuSavestateMode::Disabled)
-      ImGui::BeginDisabled();
-
     SlotRowButtons(scale, "Load State", CommandMenuResult::LoadState,
                    ICON_KI_SAVE, "slot_select_popup", s_slot, s_slotChanged,
-                   "Save State", CommandMenuResult::SaveState);
-
-    if (s_savestateMode == CommandMenuSavestateMode::Disabled)
-      ImGui::EndDisabled();
+                   "Save State", CommandMenuResult::SaveState,
+                   s_savestateMode == CommandMenuSavestateMode::LoadDisabled);
 
     ImGui::Spacing();
   }
@@ -372,10 +375,11 @@ void RunCommandMenuFrame()
   // savestates stay hidden during playback until a takeover overrides inputs
   const bool playbackUntouched = Dojo::playback && !Dojo::Replay::p1_override && !Dojo::Replay::p2_override;
   CommandMenuSavestateMode savestateMode = CommandMenuSavestateMode::Enabled;
+  // during recording: saving stays available, loading would desync the replay
   if (playbackUntouched)
     savestateMode = CommandMenuSavestateMode::Hidden;
   else if (Dojo::record)
-    savestateMode = CommandMenuSavestateMode::Disabled;
+    savestateMode = CommandMenuSavestateMode::LoadDisabled;
   s_savestateMode = savestateMode;
 
   s_clipAllowed = !Dojo::netplay && !playbackUntouched;

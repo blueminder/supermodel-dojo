@@ -1709,25 +1709,30 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
     }
     else if (Inputs->uiLoadState->Pressed())
     {
-      if (!paused)
+      if (Dojo::record)
+        ShowNotice("Load State is disabled during session recording");
+      else
       {
-        Emu->PauseThreads();
-        SetAudioEnabled(false);
-      }
+        if (!paused)
+        {
+          Emu->PauseThreads();
+          SetAudioEnabled(false);
+        }
 
-      // Load game state
-      LoadState(Emu);
+        // Load game state
+        LoadState(Emu);
 
 #ifdef SUPERMODEL_DEBUGGER
-      // If debugger was supplied, reset it after loading state
-      if (Debugger != NULL)
-        Debugger->Reset();
+        // If debugger was supplied, reset it after loading state
+        if (Debugger != NULL)
+          Debugger->Reset();
 #endif // SUPERMODEL_DEBUGGER
 
-      if (!paused)
-      {
-        Emu->ResumeThreads();
-        SetAudioEnabled(true);
+        if (!paused)
+        {
+          Emu->ResumeThreads();
+          SetAudioEnabled(true);
+        }
       }
     }
     else if (Inputs->uiMusicVolUp->Pressed())
