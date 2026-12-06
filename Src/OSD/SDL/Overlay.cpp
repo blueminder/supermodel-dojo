@@ -2,6 +2,10 @@
 #include "CommandMenu.h"
 #include "Gui.h"
 
+#include "Dojo/Dojo.h"
+#include "Main.h"
+
+#include <cstdio>
 #include <chrono>
 #include <imgui.h>
 #include <imgui_impl_sdl2.h>
@@ -55,6 +59,30 @@ void ShutdownOverlay()
   ImGui::DestroyContext();
 }
 
+static void DrawFramePosition()
+{
+  char text[48];
+  if (Dojo::playback && !Dojo::receiving && !Dojo::training)
+    snprintf(text, sizeof(text), "%u / %u", Dojo::index, Dojo::Replay::final_frame + 1);
+  else
+    snprintf(text, sizeof(text), "%u", Dojo::index);
+
+  const ImVec2 textSize = ImGui::CalcTextSize(text);
+  const ImVec2 displaySize = ImGui::GetIO().DisplaySize;
+  ImGui::SetNextWindowPos(ImVec2(displaySize.x - textSize.x - 10.0f, displaySize.y - textSize.y - 10.0f));
+  ImGui::SetNextWindowBgAlpha(0.5f);
+  ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+
+  constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoMove |
+                                     ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_AlwaysAutoResize |
+                                     ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
+                                     ImGuiWindowFlags_NoNav;
+  ImGui::Begin("##FramePosition", nullptr, flags);
+  ImGui::TextUnformatted(text);
+  ImGui::End();
+  ImGui::PopStyleVar();
+}
+
 void DrawOverlay()
 {
   if (!s_notice.empty() &&
@@ -62,13 +90,17 @@ void DrawOverlay()
     s_notice.clear();
 
   const bool hasNotice = !s_notice.empty();
+  const bool showFramePosition = Dojo::playback || (Dojo::training && EmulatorPaused());
 
-  if (!hasNotice && !IsCommandMenuOpen())
+  if (!hasNotice && !IsCommandMenuOpen() && !showFramePosition)
     return;
 
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplSDL2_NewFrame();
   ImGui::NewFrame();
+
+  if (showFramePosition)
+    DrawFramePosition();
 
   if (hasNotice)
   {

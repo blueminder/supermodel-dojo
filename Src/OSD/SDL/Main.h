@@ -29,6 +29,7 @@ class IEmulator;
 Util::Config::Node DefaultConfig();
 
 // emulator actions shared with the command menu
+bool EmulatorPaused();
 void SaveState(IEmulator *emu, bool clip_save = false);
 void LoadState(IEmulator *emu, std::string file_path = std::string());
 std::string ReplayGameName(const std::string &identifiedName);

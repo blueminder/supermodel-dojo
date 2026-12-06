@@ -939,6 +939,7 @@ static void PrintGLError(GLenum error)
 
 static CInputs *videoInputs = NULL;
 static uint32_t currentInputs = 0;
+static bool s_emulatorPaused = false;
 
 static bool s_screenshotPending = false;
 
@@ -946,6 +947,11 @@ static bool s_screenshotPending = false;
 void RequestScreenshot()
 {
   s_screenshotPending = true;
+}
+
+bool EmulatorPaused()
+{
+  return s_emulatorPaused;
 }
 
 bool BeginFrameVideo()
@@ -1428,6 +1434,8 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
     }
     else
       quit = true;
+
+    s_emulatorPaused = paused;
 
     // Render if paused, otherwise run a frame
     if (paused)
