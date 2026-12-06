@@ -7,6 +7,7 @@
 
 #include <cstdio>
 #include <chrono>
+#include <mutex>
 #include <imgui.h>
 #include <imgui_impl_sdl2.h>
 #include <imgui_impl_opengl3.h>
@@ -64,6 +65,11 @@ static void DrawFramePosition()
   char text[48];
   if (Dojo::playback && !Dojo::receiving && !Dojo::training)
     snprintf(text, sizeof(text), "%u / %u", Dojo::index, Dojo::Replay::final_frame + 1);
+  else if (Dojo::receiving)
+  {
+    std::lock_guard<std::mutex> lock(Dojo::inputs_mtx);
+    snprintf(text, sizeof(text), "%u / %u", Dojo::index, (uint32_t)Dojo::net_inputs[0].size());
+  }
   else
     snprintf(text, sizeof(text), "%u", Dojo::index);
 
