@@ -1,5 +1,18 @@
 #include "Dojo.h"
 
+static bool RecvFull(TCPsocket socket, char *buffer, int size)
+{
+  int total = 0;
+  while (total < size)
+  {
+    int len = SDLNet_TCP_Recv(socket, buffer + total, size - total);
+    if (len <= 0)
+      return false;
+    total += len;
+  }
+  return true;
+}
+
 void Dojo::Receiver::ReceiverThread()
 {
   if (SDL_Init(0) == -1) {
@@ -50,8 +63,7 @@ void Dojo::Receiver::ReceiverThread()
 
       while (true) {
         char header[HEADER_SIZE];
-        int header_len = SDLNet_TCP_Recv(client, header, HEADER_SIZE);
-        if (!header_len) {
+        if (!RecvFull(client, header, HEADER_SIZE)) {
           printf("SDLNet_TCP_Recv: %s\n", SDLNet_GetError());
           break;
         }
@@ -60,8 +72,7 @@ void Dojo::Receiver::ReceiverThread()
         uint32_t cmd = Message::GetCmd((uint8_t *)header);
 
         std::vector<char> body(body_size);
-        int len = SDLNet_TCP_Recv(client, body.data(), body_size);
-        if (!len) {
+        if (!RecvFull(client, body.data(), body_size)) {
           printf("SDLNet_TCP_Recv: %s\n", SDLNet_GetError());
           break;
         }
@@ -109,8 +120,7 @@ void Dojo::Receiver::ReceiverThread()
 
     while (true) {
         char header[HEADER_SIZE];
-        int header_len = SDLNet_TCP_Recv(tcpsock, header, HEADER_SIZE);
-        if (!header_len) {
+        if (!RecvFull(tcpsock, header, HEADER_SIZE)) {
           printf("SDLNet_TCP_Recv: %s\n", SDLNet_GetError());
           break;
         }
@@ -119,8 +129,7 @@ void Dojo::Receiver::ReceiverThread()
         uint32_t cmd = Message::GetCmd((uint8_t *)header);
 
         std::vector<char> body(body_size);
-        int len = SDLNet_TCP_Recv(tcpsock, body.data(), body_size);
-        if (!len) {
+        if (!RecvFull(tcpsock, body.data(), body_size)) {
           printf("SDLNet_TCP_Recv: %s\n", SDLNet_GetError());
           break;
         }
