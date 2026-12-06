@@ -7,4 +7,5 @@ namespace Dojo::Receiver {
     void Launch();
 
     inline std::atomic<bool> started = false;
+    inline std::atomic<bool> connected = false;
 }

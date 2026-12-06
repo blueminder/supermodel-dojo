@@ -1158,6 +1158,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   bool        netStall = false;   // paused because the opponent's input has not arrived
   bool        dumpTimings = false;
   bool        fastForward = false;
+  bool        buffering = false;
 
   Dojo::Replay::file_path = s_runtime_config["ReplayFile"].ValueAs<std::string>();
   Dojo::target_ip = s_runtime_config["TargetIP"].ValueAs<std::string>();
@@ -1370,11 +1371,29 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
 
     if (Dojo::receiving)
     {
-      std::lock_guard<std::mutex> lock(Dojo::inputs_mtx);
-      if (Dojo::net_inputs[0].size() < 600)
-        paused = true;
-      else
-        paused = false;
+      bool caught_up = false;
+      {
+        std::lock_guard<std::mutex> lock(Dojo::inputs_mtx);
+        caught_up = Dojo::index >= (uint32_t)Dojo::net_inputs[0].size();
+        if (caught_up && Dojo::Receiver::connected)
+          buffering = true;
+        else if (!caught_up && buffering &&
+          Dojo::net_inputs[0].size() >= (size_t)Dojo::index + 600)
+          buffering = false;
+      }
+      if (caught_up && !Dojo::Receiver::connected)
+        buffering = false;
+      if (buffering)
+      {
+        if (fastForward)
+        {
+          fastForward = false;
+          SDL_GL_SetSwapInterval(s_runtime_config["VSync"].ValueAs<bool>() ? 1 : 0);
+          printf("Fast forward: Off\n");
+        }
+        ShowNotice("Buffering...");
+      }
+      paused = buffering || Dojo::net_inputs[0].size() < 600;
     }
 
     if (Dojo::playback && !paused)
@@ -1857,7 +1876,7 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
     }
     else if (Inputs->uiFastForward->Pressed())
     {
-      if (Dojo::netplay || Dojo::receiving)
+      if (Dojo::netplay)
         puts("Fast forward not available in network sessions.");
       else
       {

@@ -102,6 +102,8 @@ void Dojo::Receiver::ReceiverThread()
       exit(2);
     }
 
+    connected = true;
+
     int result;
 
     Dojo::Message::Writer spectate_request;
@@ -140,6 +142,7 @@ void Dojo::Receiver::ReceiverThread()
         Message::ProcessBody(cmd, body_size, body.data(), &offset);
     }
 
+    connected = false;
     SDLNet_TCP_Close(tcpsock);
   }
 
