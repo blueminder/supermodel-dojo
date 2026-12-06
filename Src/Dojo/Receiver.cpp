@@ -135,7 +135,6 @@ void Dojo::Receiver::ReceiverThread()
   }
 
   SDLNet_Quit();
-  SDL_Quit();
 }
 
 
