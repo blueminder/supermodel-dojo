@@ -102,6 +102,8 @@ namespace Dojo {
 
     inline std::string spectator_ip;
     inline uint16_t spectator_port = 7000;
+    inline std::string quark;
+    inline std::string match_code;
 
     inline bool net_replay = false;
 

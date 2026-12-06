@@ -102,8 +102,8 @@ std::vector<uint8_t> Dojo::Replay::BuildHeaderMessage(const std::string& game_na
   spectate_start.AppendString("Player1");
   spectate_start.AppendString("Player2");
 
-  spectate_start.AppendString("Quark");
-  spectate_start.AppendString("MatchCode");
+  spectate_start.AppendString(Dojo::quark);
+  spectate_start.AppendString(Dojo::match_code);
 
   // settings used by this session; playback applies them to emulation
   spectate_start.AppendInt(Dojo::ppc_frequency);

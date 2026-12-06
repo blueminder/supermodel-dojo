@@ -96,8 +96,8 @@ void Dojo::Receiver::ReceiverThread()
     Dojo::Message::Writer spectate_request;
 
     spectate_request.AppendHeader(1, SPECTATE_REQUEST);
-    spectate_request.AppendString("Quark");
-    spectate_request.AppendString("MatchCode");
+    spectate_request.AppendString(Dojo::quark);
+    spectate_request.AppendString(Dojo::match_code);
 
     std::vector<uint8_t> msg = spectate_request.Msg();
 

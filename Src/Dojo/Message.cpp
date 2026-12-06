@@ -145,6 +145,9 @@ void Dojo::Message::ProcessBody(uint32_t cmd, uint32_t body_size, const char* bu
     std::string Quark = Message::ReadString((const char*)buffer, offset);
     std::string MatchCode = Message::ReadString((const char*)buffer, offset);
 
+    Dojo::quark = Quark;
+    Dojo::match_code = MatchCode;
+
     std::cout << "Game: " << GameName << std::endl;
 
     //if (!received_player_info)

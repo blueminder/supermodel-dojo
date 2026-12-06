@@ -1164,6 +1164,8 @@ int Supermodel(const Game &game, ROMSet *rom_set, IEmulator *Emu, CInputs *Input
   Dojo::target_port = s_runtime_config["TargetPort"].ValueAs<uint16_t>();
   Dojo::spectator_ip = s_runtime_config["SpectatorIP"].ValueAs<std::string>();
   Dojo::spectator_port = s_runtime_config["SpectatorPort"].ValueAs<uint16_t>();
+  Dojo::quark = s_runtime_config["Quark"].ValueAs<std::string>();
+  Dojo::match_code = s_runtime_config["MatchCode"].ValueAs<std::string>();
   Dojo::delay = s_runtime_config["Delay"].ValueAs<uint32_t>();
   Dojo::source_port = s_runtime_config["SourcePort"].ValueAs<uint16_t>();
 
@@ -2462,6 +2464,8 @@ Util::Config::Node DefaultConfig()
   config.Set("Transmitting", false);
   config.Set("SpectatorIP", "");
   config.Set("SpectatorPort", 7000);
+  config.Set("Quark", "");
+  config.Set("MatchCode", "");
   config.Set("Netplay", false);
   config.Set("DojoDebug", false);
   config.Set("Delay", 0);
@@ -2646,6 +2650,8 @@ static ParsedCommandLine ParseCommandLine(int argc, char **argv)
     { "-target-port",           "TargetPort"              },
     { "-spectator-ip",          "SpectatorIP"             },
     { "-spectator-port",        "SpectatorPort"           },
+    { "-quark",                 "Quark"                   },
+    { "-match-code",            "MatchCode"               },
     { "-delay",                 "Delay"                   },
     { "-source-port",           "SourcePort"              },
   };
